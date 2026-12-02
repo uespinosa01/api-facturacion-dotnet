@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Facturacion.Api.Errores;
 using Facturacion.Infrastructure;
 using Facturacion.Infrastructure.Datos;
+using Facturacion.Infrastructure.Folios;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,7 +17,12 @@ builder.Services
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ManejadorErrores>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer((documento, _, _) =>
+{
+    documento.Info.Title = "API de facturación";
+    documento.Info.Description = "Clientes, productos y facturas con cálculo de IVA, folios y reporte de ventas.";
+    return Task.CompletedTask;
+}));
 
 var app = builder.Build();
 
@@ -32,7 +38,11 @@ app.UseSwaggerUI(o =>
 if (app.Configuration.GetValue<bool>("BaseDeDatos:AplicarMigraciones"))
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<FacturacionDbContext>().Database.MigrateAsync();
+    var db = scope.ServiceProvider.GetRequiredService<FacturacionDbContext>();
+    await db.Database.MigrateAsync();
+
+    if (app.Configuration.GetValue<bool>("BaseDeDatos:CargarDatosDeEjemplo"))
+        await DatosDeEjemplo.CargarAsync(db, scope.ServiceProvider.GetRequiredService<IGeneradorFolios>());
 }
 
 app.MapControllers();
