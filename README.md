@@ -4,8 +4,8 @@ API REST de ejemplo para administrar clientes, productos y facturas, construida 
 **.NET 10**, **Entity Framework Core** y **SQL Server**. Es un proyecto de portafolio:
 muestra cómo organizo un servicio pequeño, sus reglas de negocio y sus pruebas.
 
-> Estado: en construcción. Este primer bloque contiene el modelo de dominio y sus pruebas.
-> Los siguientes bloques agregan la base de datos, los endpoints, Docker y una
+> Estado: en construcción. Ya incluye el modelo de dominio, la base de datos con
+> migraciones y los endpoints. Faltan las pruebas de integración, docker-compose y una
 > comparación de rendimiento de una consulta en SQL Server.
 
 ## Qué resuelve
@@ -29,18 +29,74 @@ No realiza timbrado ante el SAT: el objetivo es mostrar diseño, datos y pruebas
 - **Errores de negocio con su propio tipo** (`ReglaDeNegocioException`), que la API
   traducirá a una respuesta 422 con un mensaje claro.
 
+- **Folios sin huecos ni duplicados.** El siguiente folio de cada serie se reserva con una
+  sola sentencia `MERGE ... WITH (HOLDLOCK)` dentro de la misma transacción que emite la
+  factura; un índice único filtrado `(Serie, Folio)` es la segunda línea de defensa.
+- **Errores en formato estándar.** Toda respuesta de error es `ProblemDetails`:
+  422 para reglas de negocio, 404 si no existe el recurso y 409 si hay duplicados.
+- **Bajas lógicas** de clientes y productos para no romper facturas históricas.
+
+## Endpoints
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/clientes?buscar=` | Lista clientes activos, con búsqueda por RFC o razón social |
+| GET, PUT, DELETE | `/api/clientes/{id}` | Consulta, actualiza o da de baja un cliente |
+| POST | `/api/clientes` | Alta de cliente |
+| GET | `/api/productos?buscar=` | Lista productos activos |
+| GET, PUT, DELETE | `/api/productos/{id}` | Consulta, actualiza o da de baja un producto |
+| POST | `/api/productos` | Alta de producto |
+| GET | `/api/facturas?clienteId=&estado=&desde=&hasta=&pagina=&tamanoPagina=` | Lista paginada con filtros |
+| POST | `/api/facturas` | Crea un borrador con sus partidas |
+| GET, PUT | `/api/facturas/{id}` | Consulta o reemplaza fecha y partidas de un borrador |
+| POST | `/api/facturas/{id}/emitir` | Emite y asigna folio (serie "A" por omisión) |
+| POST | `/api/facturas/{id}/cancelar` | Cancela una factura emitida con un motivo |
+| GET | `/api/reportes/ventas?desde=&hasta=` | Ventas emitidas por cliente y mes |
+
+La documentación interactiva queda en `/swagger`.
+
+### Ejemplo
+
+```bash
+curl -X POST localhost:5009/api/facturas -H "Content-Type: application/json" -d '{
+  "clienteId": 1,
+  "fecha": "2026-11-15",
+  "partidas": [ { "productoId": 1, "cantidad": 3 }, { "productoId": 2, "cantidad": 1 } ]
+}'
+```
+
+```json
+{ "id": 1, "estado": "Borrador", "subtotal": 550.50, "iva": 48.00, "total": 598.50, "partidas": [ ... ] }
+```
+
 ## Estructura
 
 ```
 src/
-  Facturacion.Domain/        Entidades y reglas de negocio
+  Facturacion.Domain/          Entidades y reglas de negocio, sin dependencias externas
+  Facturacion.Infrastructure/  EF Core: DbContext, configuraciones, migraciones y folios
+  Facturacion.Api/             Controladores, contratos y manejo de errores
 tests/
-  Facturacion.UnitTests/     Pruebas unitarias del dominio (xUnit)
+  Facturacion.UnitTests/       Pruebas unitarias del dominio (xUnit)
 ```
 
-## Cómo ejecutar las pruebas
+## Cómo ejecutarlo
 
-Requiere el [SDK de .NET 10](https://dotnet.microsoft.com/download).
+Requiere el [SDK de .NET 10](https://dotnet.microsoft.com/download) y Docker.
+
+```bash
+# 1. SQL Server en un contenedor
+docker run -d --name sql-facturacion -p 1433:1433 \
+  -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=Cambiar_esta_clave_123 \
+  mcr.microsoft.com/mssql/server:2022-latest
+
+# 2. La API (en modo Development aplica las migraciones al arrancar)
+dotnet run --project src/Facturacion.Api --launch-profile http
+```
+
+Abre `http://localhost:5009/swagger`.
+
+## Pruebas
 
 ```bash
 dotnet test
