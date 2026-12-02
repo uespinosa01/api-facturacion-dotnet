@@ -30,6 +30,11 @@ internal sealed class FacturaConfiguracion : IEntityTypeConfiguration<Factura>
         builder.HasIndex(f => new { f.Serie, f.Folio })
             .IsUnique()
             .HasFilter("[Folio] IS NOT NULL");
+
+        // Índice de cobertura del reporte de ventas (ver db/benchmark).
+        builder.HasIndex(f => new { f.Estado, f.Fecha })
+            .HasDatabaseName("IX_Facturas_Estado_Fecha")
+            .IncludeProperties(f => new { f.ClienteId, f.Subtotal, f.Iva, f.Total });
     }
 }
 

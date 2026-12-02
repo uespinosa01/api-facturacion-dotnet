@@ -121,6 +121,11 @@ namespace Facturacion.Infrastructure.Datos.Migraciones
 
                     b.HasIndex("ClienteId");
 
+                    b.HasIndex("Estado", "Fecha")
+                        .HasDatabaseName("IX_Facturas_Estado_Fecha");
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex("Estado", "Fecha"), new[] { "ClienteId", "Subtotal", "Iva", "Total" });
+
                     b.HasIndex("Serie", "Folio")
                         .IsUnique()
                         .HasFilter("[Folio] IS NOT NULL");

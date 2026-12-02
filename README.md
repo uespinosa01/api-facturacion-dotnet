@@ -6,8 +6,6 @@ muestra cómo organizo un servicio pequeño, sus reglas de negocio y sus pruebas
 
 ![Pruebas](https://github.com/uespinosa01/api-facturacion-dotnet/actions/workflows/ci.yml/badge.svg)
 
-> Estado: en construcción. Falta la comparación de rendimiento de una consulta en SQL Server.
-
 ## Pruébalo en un minuto
 
 Solo necesitas Docker:
@@ -40,14 +38,54 @@ No realiza timbrado ante el SAT: el objetivo es mostrar diseño, datos y pruebas
 - **IVA redondeado por partida** a 2 decimales (mitad hacia arriba) con una sola función,
   `Dinero.Redondear`, para que el cálculo sea igual en todo el sistema.
 - **Errores de negocio con su propio tipo** (`ReglaDeNegocioException`), que la API
-  traducirá a una respuesta 422 con un mensaje claro.
-
+  traduce a una respuesta 422 con un mensaje claro.
 - **Folios sin huecos ni duplicados.** El siguiente folio de cada serie se reserva con una
   sola sentencia `MERGE ... WITH (HOLDLOCK)` dentro de la misma transacción que emite la
   factura; un índice único filtrado `(Serie, Folio)` es la segunda línea de defensa.
 - **Errores en formato estándar.** Toda respuesta de error es `ProblemDetails`:
   422 para reglas de negocio, 404 si no existe el recurso y 409 si hay duplicados.
 - **Bajas lógicas** de clientes y productos para no romper facturas históricas.
+- **Capas simples:** el dominio no depende de EF ni de ASP.NET; la infraestructura
+  solo sabe guardar; los controladores solo traducen HTTP.
+
+## Optimización de una consulta en SQL Server
+
+El reporte "ventas por cliente y mes" es el tipo de consulta que se vuelve lenta cuando
+la tabla crece. En [`db/benchmark`](db/benchmark) está medido con **600,000 facturas**
+y 2,000 clientes, para el primer trimestre de 2026:
+
+| Variante | Tiempo | CPU | Lecturas lógicas en Facturas |
+|---|---|---|---|
+| 1. Consulta original, sin índice | 290 ms | 287 ms | 6,846 |
+| 2. Consulta original, con índice | 203 ms | 202 ms | 3,027 |
+| 3. Consulta optimizada, con índice | 77 ms | 72 ms | **253** |
+
+Mediana de 5 ejecuciones con caché caliente, `MAXDOP 1`, SQL Server 2022 en Docker.
+Los tiempos varían según la máquina; las lecturas lógicas no, y bajan **27 veces**.
+Ambas versiones devuelven exactamente los mismos renglones y totales.
+
+**Qué cambió:**
+
+1. **Filtro "SARGable".** La versión original filtra con
+   `CONVERT(char(8), Fecha, 112) BETWEEN ...`: al aplicar una función a la columna,
+   SQL Server no puede buscar en un índice y evalúa cada renglón. La optimizada usa
+   `Fecha >= @desde AND Fecha < @hasta + 1 día`.
+2. **Índice de cobertura** `IX_Facturas_Estado_Fecha (Estado, Fecha) INCLUDE (ClienteId, Subtotal, Iva, Total)`:
+   lleva directo a las facturas emitidas del periodo y trae las columnas que se suman.
+3. **Agregar antes de unir.** Primero se agrupa sobre Facturas y después se une con
+   Clientes, con muchos menos renglones.
+
+La fila 2 muestra por qué el índice solo no basta: con el filtro original, SQL Server
+recorre todas las facturas emitidas de los 3 años (3,027 páginas) en lugar de solo las
+del trimestre (253).
+
+El índice también está en el modelo de EF Core (migración `IndiceReporteVentas`) y el
+endpoint `/api/reportes/ventas` ya genera el filtro por rango. Para repetir la medición:
+
+```bash
+docker compose up -d
+./db/benchmark/medir.sh
+```
 
 ## Endpoints
 
