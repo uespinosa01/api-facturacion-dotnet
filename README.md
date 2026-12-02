@@ -4,9 +4,22 @@ API REST de ejemplo para administrar clientes, productos y facturas, construida 
 **.NET 10**, **Entity Framework Core** y **SQL Server**. Es un proyecto de portafolio:
 muestra cómo organizo un servicio pequeño, sus reglas de negocio y sus pruebas.
 
-> Estado: en construcción. Ya incluye el modelo de dominio, la base de datos con
-> migraciones y los endpoints. Faltan las pruebas de integración, docker-compose y una
-> comparación de rendimiento de una consulta en SQL Server.
+![Pruebas](https://github.com/uespinosa01/api-facturacion-dotnet/actions/workflows/ci.yml/badge.svg)
+
+> Estado: en construcción. Falta la comparación de rendimiento de una consulta en SQL Server.
+
+## Pruébalo en un minuto
+
+Solo necesitas Docker:
+
+```bash
+docker compose up --build
+```
+
+Abre <http://localhost:8080/swagger>. La base arranca con 5 clientes, 5 productos y
+30 facturas de ejemplo.
+
+![Swagger de la API](docs/img/swagger.png)
 
 ## Qué resuelve
 
@@ -77,12 +90,13 @@ src/
   Facturacion.Infrastructure/  EF Core: DbContext, configuraciones, migraciones y folios
   Facturacion.Api/             Controladores, contratos y manejo de errores
 tests/
-  Facturacion.UnitTests/       Pruebas unitarias del dominio (xUnit)
+  Facturacion.UnitTests/         Pruebas unitarias del dominio (xUnit)
+  Facturacion.IntegrationTests/  API + SQL Server real con Testcontainers
 ```
 
-## Cómo ejecutarlo
+## Cómo ejecutarlo sin Docker Compose
 
-Requiere el [SDK de .NET 10](https://dotnet.microsoft.com/download) y Docker.
+Requiere el [SDK de .NET 10](https://dotnet.microsoft.com/download) y Docker para SQL Server.
 
 ```bash
 # 1. SQL Server en un contenedor
@@ -90,7 +104,7 @@ docker run -d --name sql-facturacion -p 1433:1433 \
   -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=Cambiar_esta_clave_123 \
   mcr.microsoft.com/mssql/server:2022-latest
 
-# 2. La API (en modo Development aplica las migraciones al arrancar)
+# 2. La API (en modo Development aplica migraciones y carga datos de ejemplo)
 dotnet run --project src/Facturacion.Api --launch-profile http
 ```
 
@@ -101,6 +115,15 @@ Abre `http://localhost:5009/swagger`.
 ```bash
 dotnet test
 ```
+
+- **Unitarias** (`tests/Facturacion.UnitTests`): reglas del dominio, cálculo de IVA,
+  redondeo y transiciones de estado.
+- **De integración** (`tests/Facturacion.IntegrationTests`): levantan un SQL Server real
+  en Docker con [Testcontainers](https://dotnet.testcontainers.org/) y prueban la API por
+  HTTP: flujo completo de una factura, 10 emisiones simultáneas que deben recibir folios
+  1 a 10 sin repetir, errores 400/404/409/422 y el reporte de ventas.
+
+GitHub Actions corre ambas en cada push y pull request.
 
 ## Licencia
 
