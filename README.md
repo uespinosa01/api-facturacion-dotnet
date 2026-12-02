@@ -1,8 +1,9 @@
 # API de facturación en .NET
 
 API REST de ejemplo para administrar clientes, productos y facturas, construida con
-**.NET 10**, **Entity Framework Core** y **SQL Server**. Es un proyecto de portafolio:
-muestra cómo organizo un servicio pequeño, sus reglas de negocio y sus pruebas.
+**.NET 10**, **Entity Framework Core** y **SQL Server**, con una pantalla sencilla en
+**React**. Es un proyecto de portafolio: muestra cómo organizo un servicio pequeño, sus
+reglas de negocio y sus pruebas.
 
 ![Pruebas](https://github.com/uespinosa01/api-facturacion-dotnet/actions/workflows/ci.yml/badge.svg)
 
@@ -14,10 +15,21 @@ Solo necesitas Docker:
 docker compose up --build
 ```
 
-Abre <http://localhost:8080/swagger>. La base arranca con 5 clientes, 5 productos y
-30 facturas de ejemplo.
+- Pantalla: <http://localhost:3000>
+- API y documentación interactiva: <http://localhost:8080/swagger>
+
+La base arranca con 5 clientes, 5 productos y 30 facturas de ejemplo.
+
+![Lista y detalle de facturas](docs/img/pantalla-facturas.png)
+
+<details>
+<summary>Más capturas</summary>
+
+![Nueva factura con total estimado](docs/img/pantalla-nueva-factura.png)
 
 ![Swagger de la API](docs/img/swagger.png)
+
+</details>
 
 ## Qué resuelve
 
@@ -120,6 +132,25 @@ curl -X POST localhost:5009/api/facturas -H "Content-Type: application/json" -d 
 { "id": 1, "estado": "Borrador", "subtotal": 550.50, "iva": 48.00, "total": 598.50, "partidas": [ ... ] }
 ```
 
+## Pantalla en React
+
+En [`web/`](web), con Vite y TypeScript, sin librerías de componentes:
+
+- Lista de facturas paginada y filtrada por estado, con detalle al seleccionar.
+- Alta de factura: cliente, fecha y partidas, con un total estimado que usa la misma
+  regla de redondeo que el servidor. El total definitivo siempre lo calcula la API.
+- Emitir y cancelar (con motivo) desde el detalle; los errores de la API se muestran
+  tal como los devuelve `ProblemDetails`.
+- Modo claro y oscuro, y diseño que se adapta al celular.
+
+Para desarrollarla con recarga en caliente (con la API corriendo en el puerto 8080):
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
 ## Estructura
 
 ```
@@ -127,6 +158,8 @@ src/
   Facturacion.Domain/          Entidades y reglas de negocio, sin dependencias externas
   Facturacion.Infrastructure/  EF Core: DbContext, configuraciones, migraciones y folios
   Facturacion.Api/             Controladores, contratos y manejo de errores
+web/                           Pantalla en React + TypeScript (Vite)
+db/benchmark/                  Medición de la optimización del reporte en SQL Server
 tests/
   Facturacion.UnitTests/         Pruebas unitarias del dominio (xUnit)
   Facturacion.IntegrationTests/  API + SQL Server real con Testcontainers
@@ -161,7 +194,7 @@ dotnet test
   HTTP: flujo completo de una factura, 10 emisiones simultáneas que deben recibir folios
   1 a 10 sin repetir, errores 400/404/409/422 y el reporte de ventas.
 
-GitHub Actions corre ambas en cada push y pull request.
+GitHub Actions corre ambas, y compila y revisa la pantalla web, en cada push y pull request.
 
 ## Licencia
 

@@ -1,0 +1,102 @@
+:root {
+  --fondo: #f5f6f8;
+  --panel: #ffffff;
+  --texto: #1d2430;
+  --suave: #5f6b7a;
+  --borde: #dfe3e8;
+  --primario: #1f5fbf;
+  --primario-texto: #ffffff;
+  --peligro: #b42318;
+  --fila-activa: #e8f0fc;
+  --borrador: #6b7280;
+  --emitida: #0f7b3e;
+  --cancelada: #b42318;
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #12151a;
+    --panel: #1b2027;
+    --texto: #e6e9ee;
+    --suave: #9aa4b2;
+    --borde: #2d343e;
+    --primario: #5b8def;
+    --primario-texto: #0b1020;
+    --peligro: #f97066;
+    --fila-activa: #233149;
+    --borrador: #9ca3af;
+    --emitida: #47cd89;
+    --cancelada: #f97066;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); }
+
+.barra {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--borde);
+}
+.barra h1 { font-size: 1.25rem; margin: 0; }
+.barra nav { display: flex; gap: 8px; }
+.barra nav button.activo { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); }
+
+main { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+.dos-columnas { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .dos-columnas { grid-template-columns: 1fr; } }
+
+.panel { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 16px; }
+.panel.vacio, td.vacio { color: var(--suave); text-align: center; }
+.panel-encabezado { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.panel h2 { font-size: 1.1rem; margin: 0; }
+.panel h3 { font-size: 0.95rem; margin: 16px 0 8px; }
+.meta { color: var(--suave); margin: 0 0 12px; font-size: 0.9rem; }
+
+.tabla-contenedor { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { padding: 8px; border-bottom: 1px solid var(--borde); text-align: left; white-space: nowrap; }
+th { color: var(--suave); font-weight: 600; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr[tabindex] { cursor: pointer; }
+tbody tr[tabindex]:hover, tbody tr.activa { background: var(--fila-activa); }
+
+.estado { font-size: 0.8rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+.estado-borrador { color: var(--borrador); }
+.estado-emitida { color: var(--emitida); }
+.estado-cancelada { color: var(--cancelada); }
+
+button, select, input {
+  font: inherit; color: inherit; background: var(--panel);
+  border: 1px solid var(--borde); border-radius: 6px; padding: 6px 12px;
+}
+button { cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primario { background: var(--primario); color: var(--primario-texto); border-color: var(--primario); }
+button.peligro { color: var(--peligro); border-color: var(--peligro); }
+
+label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--suave); }
+.panel-encabezado label { flex-direction: row; align-items: center; gap: 8px; }
+.campos { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+@media (max-width: 600px) { .campos { grid-template-columns: 1fr; } }
+.renglon { display: grid; grid-template-columns: 1fr 110px auto; gap: 8px; margin-bottom: 8px; }
+.renglon select, .renglon input { min-width: 0; }
+
+.paginacion { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.85rem; color: var(--suave); }
+.totales { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; margin: 16px 0 0 auto; max-width: 280px; font-variant-numeric: tabular-nums; }
+.totales dt { color: var(--suave); }
+.totales dd { margin: 0; text-align: right; }
+.totales .total { font-weight: 700; font-size: 1.1rem; }
+.acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.cancelar { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--borde); }
+.error { color: var(--peligro); margin: 12px 0 0; }
+
+.dos-columnas > * { min-width: 0; }
+@media (max-width: 600px) {
+  .barra { flex-wrap: wrap; padding: 12px 16px; }
+  .paginacion { flex-wrap: wrap; justify-content: center; }
+}
+td.concepto { white-space: normal; min-width: 140px; }

@@ -1,5 +1,5 @@
-# Levanta SQL Server y la API con datos de ejemplo: docker compose up --build
-# La API queda en http://localhost:8080/swagger
+# Levanta SQL Server, la API y la pantalla web con datos de ejemplo: docker compose up --build
+# Pantalla: http://localhost:3000 · API: http://localhost:8080/swagger
 services:
   sql:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -26,3 +26,10 @@ services:
       BaseDeDatos__CargarDatosDeEjemplo: "true"
     ports:
       - "8080:8080"
+
+  web:
+    build: ./web
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
